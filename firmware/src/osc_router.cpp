@@ -28,6 +28,24 @@ void handleMotorAllMessage(const OscMessage &message) {
   }
 }
 
+void handleMotorLeftMessage(const OscMessage &message) {
+  markOscReceived();
+  const float level = message.size() ? message.arg<float>(0) : 0.0f;
+
+  for (size_t i = 0; i < 4; ++i) {
+    setMotorLevel(i, level);
+  }
+}
+
+void handleMotorRightMessage(const OscMessage &message) {
+  markOscReceived();
+  const float level = message.size() ? message.arg<float>(0) : 0.0f;
+
+  for (size_t i = 4; i < kMotorCount; ++i) {
+    setMotorLevel(i, level);
+  }
+}
+
 void handleMotorStopMessage(const OscMessage &) {
   markOscReceived();
   stopAllMotors();
@@ -52,6 +70,10 @@ void subscribeOscRoutes(int port, const char *segment) {
   OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(5, m); });
   buildOscRoute(route, sizeof(route), segment, "7");
   OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(6, m); });
+  buildOscRoute(route, sizeof(route), segment, "left");
+  OscWiFi.subscribe(port, route, handleMotorLeftMessage);
+  buildOscRoute(route, sizeof(route), segment, "right");
+  OscWiFi.subscribe(port, route, handleMotorRightMessage);
   buildOscRoute(route, sizeof(route), segment, "all");
   OscWiFi.subscribe(port, route, handleMotorAllMessage);
   buildOscRoute(route, sizeof(route), segment, "stop");
