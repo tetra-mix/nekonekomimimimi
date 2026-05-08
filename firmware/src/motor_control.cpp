@@ -6,6 +6,7 @@
 namespace {
 
 constexpr unsigned long kOscTimeoutMs = 1000;
+constexpr float kMinActiveLevel = 0.3f;
 constexpr uint32_t kPwmFrequencyHz = 10000;
 constexpr uint8_t kPwmResolutionBits = 8;
 constexpr uint32_t kPwmMaxDuty = (1u << kPwmResolutionBits) - 1u;
@@ -34,6 +35,10 @@ float clampLevel(float value) {
 
 uint32_t levelToDuty(float level) {
   const float clamped = clampLevel(level);
+  if (clamped <= kMinActiveLevel) {
+    return 0;
+  }
+
   return static_cast<uint32_t>(clamped * static_cast<float>(kPwmMaxDuty) + 0.5f);
 }
 
