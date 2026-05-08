@@ -9,6 +9,9 @@
 // Accept a single Wi-Fi credential pair in the config portal.
 #define REQUIRE_ONE_SET_SSID_PW true
 
+#include <ctype.h>
+#include <string.h>
+
 #include <ESP_WiFiManager_Lite.h>
 #include "motor_control.h"
 #include "osc_router.h"
@@ -50,7 +53,10 @@ namespace {
 constexpr int kOscRecvPort = 9001;
 constexpr char kHostName[] = "hard-osc";
 constexpr char kConfigPortalSsid[] = "hard-osc-setup";
-constexpr char kConfigPortalPassword[] = "00000000";
+constexpr char kConfigPortalPassword[] = "password";
+constexpr char kDefaultOscSegment[] = "ear";
+
+char oscRouteSegment[] = "motor";
 
 ESP_WiFiManager_Lite* wifiManager = nullptr;
 bool lastConfigMode = false;
@@ -60,6 +66,11 @@ void setupWiFiManager() {
   wifiManager->setConfigPortal(kConfigPortalSsid, kConfigPortalPassword);
   wifiManager->setConfigPortalChannel(0);
   wifiManager->begin(kHostName);
+
+  if (wifiManager->isConfigMode()) {
+    strncpy(oscRouteSegment, kDefaultOscSegment, sizeof(oscRouteSegment) - 1);
+    oscRouteSegment[sizeof(oscRouteSegment) - 1] = '\0';
+  }
 
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("[wifi] connected, STA IP: ");
@@ -97,10 +108,11 @@ void setup() {
   stopAllMotors();
 
   setupWiFiManager();
-  subscribeOscRoutes(kOscRecvPort);
+  subscribeOscRoutes(kOscRecvPort, oscRouteSegment);
 
   Serial.printf("[osc] listening on UDP %d\n", kOscRecvPort);
-  Serial.println("[osc] routes: /motor/1..7, /motor/all, /motor/stop");
+  Serial.printf("[osc] routes: /avatar/parameters/%s/1..7, /avatar/parameters/%s/all, /avatar/parameters/%s/stop\n",
+                oscRouteSegment, oscRouteSegment, oscRouteSegment);
 }
 
 void loop() {
