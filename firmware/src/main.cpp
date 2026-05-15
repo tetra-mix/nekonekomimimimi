@@ -50,11 +50,18 @@ uint32_t getChipOUI() {
 }
 
 constexpr size_t kOscSegmentMaxLen = 15;
+constexpr size_t kIpAddressMaxLen = 15;
 
 char oscRouteSegment[kOscSegmentMaxLen + 1] = "ear";
+char staStaticIp[kIpAddressMaxLen + 1] = "192.168.1.25";
+char staGateway[kIpAddressMaxLen + 1] = "192.168.1.1";
+char staSubnetMask[kIpAddressMaxLen + 1] = "255.255.255.0";
 
 MenuItem myMenuItems[] = {
   {"osc", "OSC Segment", oscRouteSegment, kOscSegmentMaxLen},
+  {"ip", "Static IP", staStaticIp, kIpAddressMaxLen},
+  {"gw", "Gateway", staGateway, kIpAddressMaxLen},
+  {"sn", "Subnet Mask", staSubnetMask, kIpAddressMaxLen},
 };
 
 uint16_t NUM_MENU_ITEMS = sizeof(myMenuItems) / sizeof(MenuItem);
@@ -77,6 +84,30 @@ bool isSegmentChar(char c) {
   return isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-';
 }
 
+bool isSpaceChar(char c) {
+  return isspace(static_cast<unsigned char>(c)) != 0;
+}
+
+void trimAsciiWhitespace(char* value) {
+  size_t start = 0;
+  const size_t len = strlen(value);
+
+  while (value[start] != '\0' && isSpaceChar(value[start])) {
+    ++start;
+  }
+
+  size_t end = len;
+  while (end > start && isSpaceChar(value[end - 1])) {
+    --end;
+  }
+
+  if (start > 0) {
+    memmove(value, value + start, end - start);
+  }
+
+  value[end - start] = '\0';
+}
+
 void sanitizeOscRouteSegment() {
   char sanitized[kOscSegmentMaxLen + 1] = {};
   size_t writeIndex = 0;
@@ -97,6 +128,41 @@ void sanitizeOscRouteSegment() {
   sanitized[writeIndex] = '\0';
   strncpy(oscRouteSegment, sanitized, sizeof(oscRouteSegment) - 1);
   oscRouteSegment[sizeof(oscRouteSegment) - 1] = '\0';
+}
+
+bool parseConfiguredIpAddress(char* value, IPAddress& parsed) {
+  trimAsciiWhitespace(value);
+  if (value[0] == '\0') {
+    return false;
+  }
+
+  return parsed.fromString(value);
+}
+
+void applyStaStaticIpConfig() {
+  IPAddress ip;
+  if (!parseConfiguredIpAddress(staStaticIp, ip)) {
+    if (staStaticIp[0] != '\0') {
+      Serial.printf("[wifi] invalid static IP '%s', using DHCP\n", staStaticIp);
+    }
+    return;
+  }
+
+  IPAddress gateway;
+  if (!parseConfiguredIpAddress(staGateway, gateway)) {
+    Serial.printf("[wifi] invalid gateway '%s', using DHCP\n", staGateway);
+    return;
+  }
+
+  IPAddress subnetMask;
+  if (!parseConfiguredIpAddress(staSubnetMask, subnetMask)) {
+    Serial.printf("[wifi] invalid subnet mask '%s', using DHCP\n", staSubnetMask);
+    return;
+  }
+
+  wifiManager->setSTAStaticIPConfig(ip, gateway, subnetMask);
+  Serial.printf("[wifi] static IP configured: %s (gw %s, mask %s)\n",
+                staStaticIp, staGateway, staSubnetMask);
 }
 
 void ensureOscRoutesSubscribed() {
@@ -130,6 +196,8 @@ void setupWiFiManager() {
   wifiManager = new ESP_WiFiManager_Lite();
   wifiManager->setConfigPortal(kConfigPortalSsid, kConfigPortalPassword);
   wifiManager->setConfigPortalChannel(0);
+  wifiManager->getBoardName();
+  applyStaStaticIpConfig();
   wifiManager->begin(kHostName);
 
   sanitizeOscRouteSegment();
