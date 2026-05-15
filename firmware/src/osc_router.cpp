@@ -8,6 +8,9 @@
 namespace {
 
 constexpr char kOscPathPrefix[] = "/avatar/parameters";
+constexpr size_t kOscRouteCount = kMotorCount + 4;
+
+char subscribedRoutes[kOscRouteCount][64];
 
 void buildOscRoute(char *buffer, size_t bufferSize, const char *segment, const char *suffix) {
   snprintf(buffer, bufferSize, "%s/%s/%s", kOscPathPrefix, segment, suffix);
@@ -54,28 +57,28 @@ void handleMotorStopMessage(const OscMessage &) {
 }  // namespace
 
 void subscribeOscRoutes(int port, const char *segment) {
-  char route[64];
+  size_t routeIndex = 0;
 
-  buildOscRoute(route, sizeof(route), segment, "1");
-  OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(0, m); });
-  buildOscRoute(route, sizeof(route), segment, "2");
-  OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(1, m); });
-  buildOscRoute(route, sizeof(route), segment, "3");
-  OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(2, m); });
-  buildOscRoute(route, sizeof(route), segment, "4");
-  OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(3, m); });
-  buildOscRoute(route, sizeof(route), segment, "5");
-  OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(4, m); });
-  buildOscRoute(route, sizeof(route), segment, "6");
-  OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(5, m); });
-  buildOscRoute(route, sizeof(route), segment, "7");
-  OscWiFi.subscribe(port, route, [](const OscMessage &m) { handleMotorMessage(6, m); });
-  buildOscRoute(route, sizeof(route), segment, "left");
-  OscWiFi.subscribe(port, route, handleMotorLeftMessage);
-  buildOscRoute(route, sizeof(route), segment, "right");
-  OscWiFi.subscribe(port, route, handleMotorRightMessage);
-  buildOscRoute(route, sizeof(route), segment, "all");
-  OscWiFi.subscribe(port, route, handleMotorAllMessage);
-  buildOscRoute(route, sizeof(route), segment, "stop");
-  OscWiFi.subscribe(port, route, handleMotorStopMessage);
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "1");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], [](const OscMessage &m) { handleMotorMessage(0, m); });
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "2");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], [](const OscMessage &m) { handleMotorMessage(1, m); });
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "3");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], [](const OscMessage &m) { handleMotorMessage(2, m); });
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "4");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], [](const OscMessage &m) { handleMotorMessage(3, m); });
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "5");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], [](const OscMessage &m) { handleMotorMessage(4, m); });
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "6");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], [](const OscMessage &m) { handleMotorMessage(5, m); });
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "7");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], [](const OscMessage &m) { handleMotorMessage(6, m); });
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "left");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], handleMotorLeftMessage);
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "right");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], handleMotorRightMessage);
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "all");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex++], handleMotorAllMessage);
+  buildOscRoute(subscribedRoutes[routeIndex], sizeof(subscribedRoutes[routeIndex]), segment, "stop");
+  OscWiFi.subscribe(port, subscribedRoutes[routeIndex], handleMotorStopMessage);
 }
