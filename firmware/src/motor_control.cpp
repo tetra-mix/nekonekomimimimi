@@ -10,6 +10,7 @@ constexpr float kMinActiveLevel = 0.3f;
 constexpr uint32_t kPwmFrequencyHz = 10000;
 constexpr uint8_t kPwmResolutionBits = 8;
 constexpr uint32_t kPwmMaxDuty = (1u << kPwmResolutionBits) - 1u;
+constexpr size_t kDisabledMotorIndex = 4;  // J5 -> ch5 -> GPIO10 / D10
 
 constexpr int kMotorPins[kMotorCount] = {
   2,   // ch1 -> GPIO2 / D0
@@ -21,9 +22,10 @@ constexpr int kMotorPins[kMotorCount] = {
   8    // ch7 -> GPIO8 / D8
 };
 
-constexpr int kPwmChannels[kMotorCount] = {0, 1, 2, 3, 4, 5, 6};
+constexpr int kPwmChannels[kMotorCount] = {0, 1, 2, 3, -1, 4, 5};
 
 float motorLevels[kMotorCount] = {0.0f};
+bool motorPwmEnabled[kMotorCount] = {false};
 unsigned long lastOscReceivedMs = 0;
 bool oscFailsafeTriggered = false;
 
@@ -43,6 +45,10 @@ uint32_t levelToDuty(float level) {
 }
 
 void applyMotorLevelToHardware(size_t index, float level) {
+  if (!motorPwmEnabled[index]) {
+    return;
+  }
+
   ledcWrite(kMotorPins[index], levelToDuty(level));
 }
 
@@ -51,8 +57,20 @@ void applyMotorLevelToHardware(size_t index, float level) {
 void initMotors() {
   for (size_t i = 0; i < kMotorCount; ++i) {
     pinMode(kMotorPins[i], OUTPUT);
-    ledcAttachChannel(kMotorPins[i], kPwmFrequencyHz, kPwmResolutionBits, kPwmChannels[i]);
-    ledcWrite(kMotorPins[i], 0);
+
+    if (i == kDisabledMotorIndex) {
+      digitalWrite(kMotorPins[i], LOW);
+      Serial.println("[motor] J5 disabled: ch5 -> GPIO10 / D10");
+    } else {
+      motorPwmEnabled[i] = ledcAttachChannel(kMotorPins[i], kPwmFrequencyHz, kPwmResolutionBits, kPwmChannels[i]);
+      if (!motorPwmEnabled[i]) {
+        Serial.printf("[motor] PWM attach failed for ch%u on GPIO%d\n",
+                      static_cast<unsigned>(i + 1), kMotorPins[i]);
+      } else {
+        ledcWrite(kMotorPins[i], 0);
+      }
+    }
+
     motorLevels[i] = 0.0f;
   }
 }
