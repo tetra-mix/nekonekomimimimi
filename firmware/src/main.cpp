@@ -49,16 +49,13 @@ uint32_t getChipOUI() {
   return static_cast<uint32_t>(chipId64 >> 24);
 }
 
-constexpr size_t kOscSegmentMaxLen = 15;
 constexpr size_t kIpAddressMaxLen = 15;
 
-char oscRouteSegment[kOscSegmentMaxLen + 1] = "ear";
 char staStaticIp[kIpAddressMaxLen + 1] = "192.168.1.25";
 char staGateway[kIpAddressMaxLen + 1] = "192.168.1.1";
 char staSubnetMask[kIpAddressMaxLen + 1] = "255.255.255.0";
 
 MenuItem myMenuItems[] = {
-  {"osc", "OSC Segment", oscRouteSegment, kOscSegmentMaxLen},
   {"ip", "Static IP", staStaticIp, kIpAddressMaxLen},
   {"gw", "Gateway", staGateway, kIpAddressMaxLen},
   {"sn", "Subnet Mask", staSubnetMask, kIpAddressMaxLen},
@@ -72,17 +69,10 @@ constexpr int kOscRecvPort = 9001;
 constexpr char kHostName[] = "hard-osc";
 constexpr char kConfigPortalSsid[] = "hard-osc-setup";
 constexpr char kConfigPortalPassword[] = "password";
-constexpr char kDefaultOscSegment[] = "ear";
-
-char activeOscRouteSegment[kOscSegmentMaxLen + 1] = "";
 
 ESP_WiFiManager_Lite* wifiManager = nullptr;
 bool lastConfigMode = false;
 bool oscRoutesSubscribed = false;
-
-bool isSegmentChar(char c) {
-  return isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-';
-}
 
 bool isSpaceChar(char c) {
   return isspace(static_cast<unsigned char>(c)) != 0;
@@ -106,28 +96,6 @@ void trimAsciiWhitespace(char* value) {
   }
 
   value[end - start] = '\0';
-}
-
-void sanitizeOscRouteSegment() {
-  char sanitized[kOscSegmentMaxLen + 1] = {};
-  size_t writeIndex = 0;
-
-  for (size_t readIndex = 0; oscRouteSegment[readIndex] != '\0' && writeIndex < kOscSegmentMaxLen; ++readIndex) {
-    const char c = oscRouteSegment[readIndex];
-    if (isSegmentChar(c)) {
-      sanitized[writeIndex++] = c;
-    }
-  }
-
-  if (writeIndex == 0) {
-    strncpy(oscRouteSegment, kDefaultOscSegment, sizeof(oscRouteSegment) - 1);
-    oscRouteSegment[sizeof(oscRouteSegment) - 1] = '\0';
-    return;
-  }
-
-  sanitized[writeIndex] = '\0';
-  strncpy(oscRouteSegment, sanitized, sizeof(oscRouteSegment) - 1);
-  oscRouteSegment[sizeof(oscRouteSegment) - 1] = '\0';
 }
 
 bool parseConfiguredIpAddress(char* value, IPAddress& parsed) {
@@ -170,25 +138,12 @@ void ensureOscRoutesSubscribed() {
     return;
   }
 
-  sanitizeOscRouteSegment();
-
   if (!oscRoutesSubscribed) {
-    subscribeOscRoutes(kOscRecvPort, oscRouteSegment);
-    strncpy(activeOscRouteSegment, oscRouteSegment, sizeof(activeOscRouteSegment) - 1);
-    activeOscRouteSegment[sizeof(activeOscRouteSegment) - 1] = '\0';
+    subscribeOscRoutes(kOscRecvPort);
     oscRoutesSubscribed = true;
 
     Serial.printf("[osc] listening on UDP %d\n", kOscRecvPort);
-    Serial.printf("[osc] routes: /avatar/parameters/%s/1..7, /avatar/parameters/%s/left, /avatar/parameters/%s/right, /avatar/parameters/%s/all, /avatar/parameters/%s/stop\n",
-                  oscRouteSegment, oscRouteSegment, oscRouteSegment, oscRouteSegment, oscRouteSegment);
-    return;
-  }
-
-  if (strcmp(activeOscRouteSegment, oscRouteSegment) != 0) {
-    Serial.printf("[osc] route segment changed from '%s' to '%s', restarting...\n",
-                  activeOscRouteSegment, oscRouteSegment);
-    delay(200);
-    ESP.restart();
+    Serial.println("[osc] routes: /avatar/parameters/Ear1..Ear7, /avatar/parameters/EarLeft, /avatar/parameters/EarRight, /avatar/parameters/EarAll, /avatar/parameters/EarStop");
   }
 }
 
@@ -199,8 +154,6 @@ void setupWiFiManager() {
   wifiManager->getBoardName();
   applyStaStaticIpConfig();
   wifiManager->begin(kHostName);
-
-  sanitizeOscRouteSegment();
 
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("[wifi] connected, STA IP: ");
