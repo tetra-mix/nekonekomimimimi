@@ -5,3 +5,7 @@
 /electric/symbols/Seeed_Studio_XIAO_Series.bak
 backups
 /video/*
+
+# Adobe source files (large binaries; keep exported PNGs only)
+*.psd
+*.ai
