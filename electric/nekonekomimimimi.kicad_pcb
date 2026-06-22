@@ -2855,8 +2855,8 @@
 				)
 			)
 		)
-		(property "Value" "BP5293"
-			(at 0 7.46 90)
+		(property "Value" "BA033CC0T"
+			(at 2.54 7.46 90)
 			(layer "F.Fab")
 			(uuid "013fb939-b785-4f54-937c-eb9638408ff8")
 			(effects
