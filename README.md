@@ -71,8 +71,9 @@ VRChat 内の接触イベントを OSC で受信し、XIAO ESP32C3 が頭部の�
 | --- | --- |
 | `firmware/` | XIAO ESP32C3 用ファームウェア（PlatformIO / Arduino）。OSC 受信とモーター制御 |
 | `electric/` | 回路図・基板（KiCad）と製造データ |
-| `3Dmodel/` | ケースとケーブルチェーンの 3D モデル（STL / 3MF） |
+| `3Dmodel/` | ケースとケーブルチェーンの 3D モデル（STL / 3MF）。`vr2.1_SpongeLink/` はモーターの周りにスポンジを入れられるリンク |
 | `hard-test/` | ハードウェア動作確認用のテストコード |
+| `tools/vibration-sim/` | 振動の漏れ（クロストーク）を比べる簡易シミュレーション |
 | `docs/` | 作品紹介・画像・各種ドキュメント |
 
 ## ビルド・書き込み
